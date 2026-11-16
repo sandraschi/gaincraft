@@ -3013,6 +3013,8 @@ mod tests {
             [
                 "Command Palette...",
                 "Keyboard Shortcuts...",
+                "Getting Started...",
+                "Usage & Workflows...",
                 "Project Files & Docs...",
                 "Licenses & Notices...",
                 "About GainCraft"
