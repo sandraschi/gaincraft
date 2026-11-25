@@ -6,6 +6,10 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 
+[lib]
+name = "gaincraft_app"
+path = "src/lib.rs"
+
 [[bin]]
 name = "gaincraft-app"
 path = "src/main.rs"

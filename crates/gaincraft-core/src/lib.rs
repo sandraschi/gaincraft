@@ -1128,7 +1128,7 @@ fn usage_pull(
 
     let result = (|| -> Result<(usize, String, Vec<String>), String> {
         let mut stmt = conn.prepare(q).map_err(pull_error)?;
-        let cols: Vec<String> = stmt.column_names().iter().map(|c| c.to_string()).collect();
+        let cols: Vec<String> = stmt.column_names().map(|c| c.to_string()).collect();
         check_header(&cols)?;
         let wanted = ["account", "date", "active_users", "sessions", "key_actions"];
         let mut text = String::from("account;date;active_users;sessions;key_actions\n");
