@@ -18,7 +18,7 @@ A customer-health tool for small B2B businesses (5-200 customers): one place tha
 5. Check honestly whether the score would have warned about the customers who actually left.
 6. Do all of this without building per-employee surveillance of the customer's staff.
 
-## Today (v0.3.0)
+## Today (v0.3.1)
 
 - Accounts with ARR, seats, contract number, term end, notice date, churn date (`retired_on`); lookup by key, domain or name.
 - Aggregate telemetry import (CSV), all-or-nothing, idempotent per day, refuses per-person columns.
@@ -54,7 +54,7 @@ A customer-health tool for small B2B businesses (5-200 customers): one place tha
 - Senders not built yet: contractcraft does not emit `contract.amended` / `contract.terminated`, and formcraft does not emit `signal.positive`. gaincraft consumes them (tested with synthetic events); until the senders exist, edit with `update` and record praise with `signal --positive`.
 - A CTA that is resolved stays closed even if the same condition persists (by design, to avoid nagging); a new reference reopens.
 - The Licenses dialog lists every registry crate in Cargo.lock with the license from its own manifest; that is a superset of what one binary links (it includes dev and platform-specific crates).
-- Release publishing (`just release`) was not run for 0.3.0 from this change set; `just release-dry` builds and stages the artifacts.
+- Shipped release `v0.3.1` on GitHub with NSIS installer, portable zip, plain binaries, `.mcpb` bundle, and `SHA256SUMS.txt`.
 
 ## Next
 

@@ -13,7 +13,7 @@
 
 Customer health for a small B2B business: usage aggregates per account and day, contract data from contractcraft, unhappy-customer signals from deskcraft, an explainable 0-100 health score, and calls to action (CTAs) that say what to do this week. One SQLite file, one binary that is both CLI and MCP server. Part of the back-office craft suite (replaces Gainsight / ChurnZero / Totango / a "customer health" spreadsheet).
 
-Status: **v0.3.0, Tier 4** (store + CLI + MCP + desktop window with the Craft menu bar and Help suite + installer, tested). Synthetic demo data only. **No per-person tracking**: gaincraft only stores counts per account and day and refuses import files with user, e-mail, name, login or IP columns.
+Status: **v0.3.1, Tier 4** (store + CLI + MCP + desktop window with the Craft menu bar and Help suite + NSIS installer & `.mcpb` bundle published on GitHub Releases, tested). Synthetic demo data only. **No per-person tracking**: gaincraft only stores counts per account and day and refuses import files with user, e-mail, name, login or IP columns.
 
 - How to use it day to day: [HELP.md](HELP.md)
 - What it is for and where it stops: [docs/PRD.md](docs/PRD.md)
@@ -100,7 +100,7 @@ Database: `--db PATH`, else `$GAINCRAFT_DB`, else `%LOCALAPPDATA%\gaincraft\gain
 { "mcpServers": { "gaincraft": { "command": "D:/Dev/cargo-target/release/gaincraft.exe", "args": ["mcp", "--allow-path", "D:/Exports/usage"] } } }
 ```
 
-21 tools, all `gain_*`; see [docs/TOOLS.md](docs/TOOLS.md). `gain_export` and `gain_backup` write files, so they also need `--allow-path`. An agent can read an account and set an advisory triage modifier with a reason; it cannot move the score outside 0.8-1.2 of the deterministic value. Agent actions are recorded with actor `agent`. Without `--allow-path` the server cannot read any file.
+23 tools, all `gain_*`; see [docs/TOOLS.md](docs/TOOLS.md). `gain_export` and `gain_backup` write files, so they also need `--allow-path`. An agent can read an account and set an advisory triage modifier with a reason; it cannot move the score outside 0.8-1.2 of the deterministic value. Agent actions are recorded with actor `agent`. Without `--allow-path` the server cannot read any file.
 
 ## Build
 
