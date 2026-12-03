@@ -9,3 +9,5 @@
 *.eml
 outbox/
 /dist
+HANDOVER.md
+HANDOVER_*.md
