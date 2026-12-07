@@ -956,3 +956,162 @@ fn churn_audit_flags_risk_and_backtests_retired_accounts() {
         "retired accounts are not in the live risk list"
     );
 }
+
+// ---------- dealcraft hand-over ----------
+
+fn won(deal_id: i64, org: &str, domain: Option<&str>, value: i64, recurring: Option<i64>) -> Value {
+    json!({
+        "deal_id": deal_id,
+        "title": format!("Deal {deal_id}"),
+        "org": org,
+        "org_domain": domain,
+        "contact_email": "hannes@neukunde.example",
+        "value_cents": value,
+        "currency": "EUR",
+        "recurring_months": recurring,
+        "closed_on": "2026-12-04",
+    })
+}
+
+#[test]
+fn deal_won_creates_or_updates_account_once() {
+    let mut c = ctx("dealwon");
+    run(&mut c, "gain_demo_seed", json!({})).unwrap();
+    let bird_before = c.gain.account("mockingbird.example").unwrap();
+    // new customer, 1.000,00 per month -> ARR 12.000,00
+    c.bus
+        .emit(
+            "dealcraft",
+            APP,
+            "deal.won",
+            won(
+                7,
+                "Neukunde GmbH",
+                Some("neukunde.example"),
+                100_000,
+                Some(1),
+            ),
+        )
+        .unwrap();
+    // existing account found by domain, one-off deal: ARR unchanged
+    c.bus
+        .emit(
+            "dealcraft",
+            APP,
+            "deal.won",
+            won(8, "Mockingbird", Some("mockingbird.example"), 500_000, None),
+        )
+        .unwrap();
+    let r = run(&mut c, "gain_inbox_drain", json!({})).unwrap();
+    assert_eq!(r["applied"].as_array().unwrap().len(), 2, "{r}");
+    let n = c.gain.account("neukunde.example").unwrap();
+    assert_eq!(n.name, "Neukunde GmbH");
+    assert_eq!(n.arr_cents, Some(1_200_000));
+    assert!(n.auto_created, "accounts made by the bus are flagged");
+    assert!(n.notes.contains("dealcraft D-7"), "{}", n.notes);
+    let bird = c.gain.account("mockingbird.example").unwrap();
+    assert_eq!(bird.arr_cents, bird_before.arr_cents);
+    assert!(bird.notes.contains("dealcraft D-8"));
+    // the same deal again (re-delivery): no second ARR increase
+    c.bus
+        .emit(
+            "dealcraft",
+            APP,
+            "deal.won",
+            won(
+                7,
+                "Neukunde GmbH",
+                Some("neukunde.example"),
+                100_000,
+                Some(1),
+            ),
+        )
+        .unwrap();
+    let r = run(&mut c, "gain_inbox_drain", json!({})).unwrap();
+    assert!(
+        r["applied"][0]["result"]
+            .as_str()
+            .unwrap()
+            .contains("already"),
+        "{r}"
+    );
+    assert_eq!(
+        c.gain.account("neukunde.example").unwrap().arr_cents,
+        Some(1_200_000)
+    );
+    // an expansion on an existing customer adds its annual value
+    c.bus
+        .emit(
+            "dealcraft",
+            APP,
+            "deal.won",
+            won(9, "Neukunde GmbH", None, 300_000, Some(12)),
+        )
+        .unwrap();
+    run(&mut c, "gain_inbox_drain", json!({})).unwrap();
+    assert_eq!(
+        c.gain.account("neukunde.example").unwrap().arr_cents,
+        Some(1_500_000)
+    );
+}
+
+#[test]
+fn deal_won_needs_org_and_eur_for_arr() {
+    let mut c = ctx("dealwon-bad");
+    c.bus
+        .emit("dealcraft", APP, "deal.won", json!({ "deal_id": 1 }))
+        .unwrap();
+    let mut usd = won(2, "Yankee Mock Inc.", None, 100_000, Some(1));
+    usd["currency"] = json!("USD");
+    c.bus.emit("dealcraft", APP, "deal.won", usd).unwrap();
+    let r = run(&mut c, "gain_inbox_drain", json!({})).unwrap();
+    assert_eq!(r["rejected"].as_array().unwrap().len(), 1, "{r}");
+    let y = c.gain.account("Yankee Mock Inc.").unwrap();
+    assert_eq!(
+        y.arr_cents, None,
+        "ARR is EUR; other currencies are noted, not converted"
+    );
+    assert!(y.notes.contains("USD"));
+}
+
+#[test]
+fn send_to_sales_emits_renewal_and_expansion() {
+    let mut c = ctx("tosales");
+    run(&mut c, "gain_demo_seed", json!({})).unwrap();
+    run(
+        &mut c,
+        "gain_account_update",
+        json!({ "account": "mockingbird.example", "term_end": "2027-03-31", "contract_id": "C-2026-007" }),
+    )
+    .unwrap();
+    let bird = c.gain.account("mockingbird.example").unwrap();
+    let r = run(
+        &mut c,
+        "gain_send_to_sales",
+        json!({ "account": "mockingbird.example", "kind": "renewal" }),
+    )
+    .unwrap();
+    assert!(r["event"].is_string(), "{r}");
+    run(
+        &mut c,
+        "gain_send_to_sales",
+        json!({ "account": "mockingbird.example", "kind": "expansion", "value": "5.000,00", "note": "20 more seats" }),
+    )
+    .unwrap();
+    assert!(run(
+        &mut c,
+        "gain_send_to_sales",
+        json!({ "account": "mockingbird.example", "kind": "upsell" })
+    )
+    .is_err());
+    let evs = c.bus.pending("dealcraft").unwrap();
+    assert_eq!(evs.len(), 2);
+    assert_eq!(evs[0].kind, "renewal.due");
+    assert_eq!(evs[0].payload["account"], bird.name.as_str());
+    assert_eq!(evs[0].payload["value_cents"], json!(bird.arr_cents));
+    assert_eq!(evs[0].payload["due"], "2027-03-31");
+    assert_eq!(evs[0].payload["contract_id"], "C-2026-007");
+    assert_eq!(evs[1].kind, "expansion.requested");
+    assert_eq!(evs[1].payload["value_cents"], 500_000);
+    assert_eq!(evs[1].payload["note"], "20 more seats");
+}

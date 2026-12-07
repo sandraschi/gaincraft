@@ -22,7 +22,8 @@ is out of date. Every tool is also a CLI verb (`gaincraft --help`). Dotted names
 | `gain_cta_resolve` | Resolve (or dismiss) a CTA with a note saying what was done. | `id`, `note` | `dismiss` |
 | `gain_deadlines` | Notice deadlines and term ends of accounts within N days (default 90). | - | `as_of`, `within_days` |
 | `gain_weights` | Show or set the health weights (adoption, recency, sentiment; must sum to 1). | - | `set` |
-| `gain_inbox_drain` | Apply events from other craft apps: contractcraft contract.executed / contract.amended / contract.terminated (ARR, contract dates, exit CTA) and deskcraft/formcraft signal.negative / signal.positive (sentiment). Unknown accounts are created and flagged. | - | - |
+| `gain_inbox_drain` | Apply events from other craft apps: contractcraft contract.executed / contract.amended / contract.terminated (ARR, contract dates, exit CTA), dealcraft deal.won (customer account, recurring EUR value added to ARR) and deskcraft/formcraft signal.negative / signal.positive (sentiment). Unknown accounts are created and flagged. | - | - |
+| `gain_send_to_sales` | Hand a renewal or an expansion to dealcraft, where it becomes a deal (renewal: ARR and term end unless value is given). | `account`, `kind` | `note`, `value` |
 | `gain_demo_seed` | Fill an EMPTY database with three labelled demo accounts (healthy, dropping, fading) whose names match the other craft demos. | - | - |
 | `gain_cta_add` | Create a call to action by hand (kind manual), e.g. a follow-up agreed in a call. | `account`, `title` | `due`, `note` |
 | `gain_export` | Write the health report of all active accounts (worst first) as CSV (; and DE numbers) or Markdown. Format from the extension unless given. | `path` | `as_of`, `format`, `overwrite` |

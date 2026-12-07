@@ -248,8 +248,20 @@ enum Cmd {
         #[arg(long)]
         lead_days: Option<i64>,
     },
-    /// Apply events from contractcraft, deskcraft, formcraft.
+    /// Apply events from contractcraft, dealcraft, deskcraft, formcraft.
     InboxDrain,
+    /// Hand a renewal or expansion to dealcraft as a deal.
+    ToSales {
+        account: String,
+        /// renewal or expansion
+        #[arg(long)]
+        kind: String,
+        /// Value (DE amount); renewal default: the account's ARR.
+        #[arg(long)]
+        value: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+    },
     /// Fill an empty database with labelled demo accounts.
     DemoSeed,
     /// Print the MCP tool catalog (JSON, or markdown for docs/TOOLS.md).
@@ -505,6 +517,20 @@ fn to_tool(cmd: Cmd) -> Result<(&'static str, Value), String> {
             obj(vec![("as_of", os(as_of)), ("lead_days", oi(lead_days))]),
         ),
         Cmd::InboxDrain => ("gain_inbox_drain", json!({})),
+        Cmd::ToSales {
+            account,
+            kind,
+            value,
+            note,
+        } => (
+            "gain_send_to_sales",
+            obj(vec![
+                ("account", sv(&account)),
+                ("kind", sv(&kind)),
+                ("value", os(value)),
+                ("note", os(note)),
+            ]),
+        ),
         Cmd::DemoSeed => ("gain_demo_seed", json!({})),
         Cmd::Tools { .. } | Cmd::Mcp => return Err("not a tool verb".into()),
     })
@@ -865,7 +891,7 @@ mod tests {
         assert_eq!(init["result"]["serverInfo"]["name"], "gaincraft");
         let list =
             handle_line(&mut h, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#).unwrap();
-        assert_eq!(list["result"]["tools"].as_array().map(Vec::len), Some(23));
+        assert_eq!(list["result"]["tools"].as_array().map(Vec::len), Some(24));
         let seed = handle_line(&mut h, r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gain_demo_seed","arguments":{}}}"#).unwrap();
         assert_eq!(seed["result"]["isError"], false, "{seed}");
         let show = handle_line(&mut h, r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"gain.account_show","arguments":{"account":"mockinger.example","as_of":"09.11.2026"}}}"#).unwrap();
@@ -959,6 +985,12 @@ mod tests {
                 retired_on: Some("30.06.2026".into()),
             },
             Cmd::InboxDrain,
+            Cmd::ToSales {
+                account: "a".into(),
+                kind: "renewal".into(),
+                value: None,
+                note: None,
+            },
             Cmd::DemoSeed,
         ];
         let names: Vec<String> = tools()

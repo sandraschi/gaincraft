@@ -134,6 +134,12 @@ pub enum Command {
         set: Option<Weights>,
     },
     InboxDrain,
+    SendToSales {
+        account: String,
+        kind: String,
+        value: Option<i64>,
+        note: Option<String>,
+    },
     DemoSeed,
     CtaAdd {
         account: String,
@@ -349,6 +355,15 @@ impl Command {
                 },
             },
             "gain_inbox_drain" => Command::InboxDrain,
+            "gain_send_to_sales" => Command::SendToSales {
+                account: s(a, "account")?.into(),
+                kind: s(a, "kind")?.into(),
+                value: match a.get("value") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => Some(money(v, "value")?),
+                },
+                note: opt_s(a, "note"),
+            },
             "gain_demo_seed" => Command::DemoSeed,
             "gain_cta_add" => Command::CtaAdd {
                 account: s(a, "account")?.into(),
@@ -528,6 +543,12 @@ pub fn dispatch(ctx: &mut Ctx, cmd: Command) -> Result<Value, String> {
             Ok(json!({ "weights": to_json(&weights(g)?)? }))
         }
         Command::InboxDrain => inbox_drain(ctx),
+        Command::SendToSales {
+            account,
+            kind,
+            value,
+            note,
+        } => send_to_sales(ctx, &account, &kind, value, note),
         Command::DemoSeed => demo_seed(&ctx.gain),
         Command::CtaAdd {
             account,
@@ -1535,6 +1556,7 @@ pub fn inbox_drain(ctx: &mut Ctx) -> Result<Value, String> {
     for ev in events {
         let r = match ev.kind.as_str() {
             "contract.executed" => apply_contract(&ctx.gain, &ev.payload),
+            "deal.won" => apply_deal_won(&ctx.gain, &ev.payload),
             "contract.amended" => apply_amendment(&ctx.gain, &ev.payload),
             "contract.terminated" => {
                 apply_termination(&ctx.gain, &ev.payload, event_date(&ev.created))
@@ -1567,6 +1589,128 @@ pub fn inbox_drain(ctx: &mut Ctx) -> Result<Value, String> {
         }
     }
     Ok(json!({ "applied": done, "rejected": rejected }))
+}
+
+/// `deal.won` from dealcraft: find the customer (domain, then key or name)
+/// or create a flagged account; a recurring EUR deal adds its annual value
+/// to ARR. The deal is noted on the account (`dealcraft D-<id>`), which also
+/// makes a re-delivered event a no-op.
+fn apply_deal_won(g: &Gain, p: &Value) -> Result<String, String> {
+    let deal = p
+        .get("deal_id")
+        .and_then(Value::as_i64)
+        .ok_or("deal_id is required")?;
+    let org = s(p, "org")?.trim();
+    let domain = p
+        .get("org_domain")
+        .and_then(Value::as_str)
+        .map(|d| d.trim().to_lowercase())
+        .filter(|d| !d.is_empty());
+    let marker = format!("dealcraft D-{deal}");
+    let existing = match &domain {
+        Some(d) => g.account_by_domain(d).map_err(e)?,
+        None => None,
+    };
+    let existing = match existing {
+        Some(a) => Some(a),
+        None => g.account(org).ok(),
+    };
+    if let Some(a) = &existing {
+        if a.notes.contains(&marker) {
+            return Ok(format!("{marker} already applied to {}", a.key));
+        }
+    }
+    let value = p.get("value_cents").and_then(Value::as_i64).unwrap_or(0);
+    let currency = p.get("currency").and_then(Value::as_str).unwrap_or("EUR");
+    let months = p
+        .get("recurring_months")
+        .and_then(Value::as_i64)
+        .filter(|m| (1..=120).contains(m));
+    let annual = match (currency, months) {
+        ("EUR", Some(m)) => Some(value.saturating_mul(12) / m),
+        _ => None,
+    };
+    let closed = p.get("closed_on").and_then(Value::as_str).unwrap_or("");
+    let line = format!(
+        "{marker} won {closed}: {} {currency}{}",
+        eur(value),
+        match (annual, months) {
+            (Some(a), _) => format!(", ARR +{}", eur(a)),
+            (None, Some(_)) => " (ARR not changed: not EUR)".to_string(),
+            (None, None) => " (one-off, ARR not changed)".to_string(),
+        }
+    );
+    match existing {
+        None => {
+            let a = g
+                .add_account(
+                    &NewAccount {
+                        name: org.into(),
+                        domain,
+                        arr_cents: annual,
+                        notes: line,
+                        ..Default::default()
+                    },
+                    true,
+                )
+                .map_err(e)?;
+            Ok(format!("created {} from {marker}", a.key))
+        }
+        Some(a) => {
+            let notes = if a.notes.trim().is_empty() {
+                line
+            } else {
+                format!("{}\n{line}", a.notes.trim_end())
+            };
+            let patch = AccountPatch {
+                arr_cents: annual.map(|x| Some(a.arr_cents.unwrap_or(0) + x)),
+                notes: Some(notes),
+                ..Default::default()
+            };
+            let u = g.update_account(&a.key, &patch).map_err(e)?;
+            if a.auto_created {
+                // update_account clears auto_created; the bus made this one.
+                g.conn()
+                    .execute("UPDATE accounts SET auto_created = 1 WHERE id = ?1", [u.id])
+                    .map_err(|x| x.to_string())?;
+            }
+            Ok(format!("updated {} from {marker}", u.key))
+        }
+    }
+}
+
+/// Hand a renewal or an expansion to dealcraft (sales) as a deal.
+fn send_to_sales(
+    ctx: &mut Ctx,
+    account: &str,
+    kind: &str,
+    value: Option<i64>,
+    note: Option<String>,
+) -> Result<Value, String> {
+    let a = ctx.gain.account(account).map_err(e)?;
+    let renewal = match kind {
+        "renewal" => true,
+        "expansion" => false,
+        other => return Err(format!("kind {other:?}: use renewal or expansion")),
+    };
+    let payload = json!({
+        "account": a.name,
+        "domain": a.domain,
+        "value_cents": value.or(if renewal { a.arr_cents } else { None }),
+        "due": if renewal { a.term_end.map(|d| d.format("%Y-%m-%d").to_string()) } else { None },
+        "note": note,
+        "contract_id": a.contract_id,
+    });
+    let ev_kind = if renewal {
+        "renewal.due"
+    } else {
+        "expansion.requested"
+    };
+    let ev = ctx
+        .bus
+        .emit(APP, "dealcraft", ev_kind, payload)
+        .map_err(|x| x.to_string())?;
+    Ok(json!({ "event": ev.id, "kind": ev_kind, "account": a.key }))
 }
 
 fn apply_contract(g: &Gain, p: &Value) -> Result<String, String> {
@@ -1919,7 +2063,8 @@ pub fn tools() -> Vec<Value> {
         tool("gain_cta_resolve", "Resolve (or dismiss) a CTA with a note saying what was done.", json!({ "id": {"type":"integer"}, "note": {"type":"string"}, "dismiss": {"type":"boolean"} }), &["id", "note"]),
         tool("gain_deadlines", "Notice deadlines and term ends of accounts within N days (default 90).", json!({ "within_days": {"type":"integer"}, "as_of": date }), &[]),
         tool("gain_weights", "Show or set the health weights (adoption, recency, sentiment; must sum to 1).", json!({ "set": {"type":"object","properties":{"adoption":{"type":"number"},"recency":{"type":"number"},"sentiment":{"type":"number"}}} }), &[]),
-        tool("gain_inbox_drain", "Apply events from other craft apps: contractcraft contract.executed / contract.amended / contract.terminated (ARR, contract dates, exit CTA) and deskcraft/formcraft signal.negative / signal.positive (sentiment). Unknown accounts are created and flagged.", json!({}), &[]),
+        tool("gain_inbox_drain", "Apply events from other craft apps: contractcraft contract.executed / contract.amended / contract.terminated (ARR, contract dates, exit CTA), dealcraft deal.won (customer account, recurring EUR value added to ARR) and deskcraft/formcraft signal.negative / signal.positive (sentiment). Unknown accounts are created and flagged.", json!({}), &[]),
+        tool("gain_send_to_sales", "Hand a renewal or an expansion to dealcraft, where it becomes a deal (renewal: ARR and term end unless value is given).", json!({ "account": acc, "kind": {"type":"string","enum":["renewal","expansion"]}, "value": money, "note": {"type":"string"} }), &["account", "kind"]),
         tool("gain_demo_seed", "Fill an EMPTY database with three labelled demo accounts (healthy, dropping, fading) whose names match the other craft demos.", json!({}), &[]),
         tool("gain_cta_add", "Create a call to action by hand (kind manual), e.g. a follow-up agreed in a call.", json!({ "account": acc, "title": {"type":"string"}, "due": date, "note": {"type":"string"} }), &["account", "title"]),
         tool("gain_export", "Write the health report of all active accounts (worst first) as CSV (; and DE numbers) or Markdown. Format from the extension unless given.", json!({ "path": {"type":"string"}, "format": {"type":"string","enum":["csv","md"]}, "as_of": date, "overwrite": {"type":"boolean"} }), &["path"]),

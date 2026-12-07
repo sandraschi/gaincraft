@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Bus inbox: `deal.won` from dealcraft creates or updates the customer account (domain, then key or name), adds the annual value of a recurring EUR deal to ARR and notes the deal (`dealcraft D-<id>`), so a re-delivered event changes nothing. Other currencies are noted, not converted.
+- `gain_send_to_sales` (CLI `to-sales`, Customer 360 > To sales): `renewal.due` (ARR, term end, contract number) or `expansion.requested` to dealcraft, which turns it into a deal.
+
 ## 0.3.1 - 2026-11-13
 
 - `gain_usage_pull` (CLI `usage-pull`, `--from` + `--query`): read aggregate usage straight from a SQLite product database. Read-only connection, `query_only`, 30 s interrupt, 1,000,000-row and 20 MB caps, one SELECT/WITH enforced. The result must return `account, date, active_users[, sessions, key_actions]`; extra or per-person columns are refused, unknown accounts stop the pull before writing, and re-running a day replaces it. Rows go through the same importer as a CSV.

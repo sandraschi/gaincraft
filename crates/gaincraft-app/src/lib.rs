@@ -77,6 +77,10 @@ pub const COVERAGE: &[(&str, &str)] = &[
         "gain_cta_add",
         "Insert > Create Call-to-Action; Customer 360 > New CTA",
     ),
+    (
+        "gain_send_to_sales",
+        "Customer 360 > To sales (renewal / expansion deal in dealcraft)",
+    ),
     ("gain_export", "File > Export Health Report / CSV"),
     ("gain_backup", "File > Save Copy As"),
     (
@@ -1651,6 +1655,16 @@ impl GainApp {
                 f.form("gain_cta_add", &[("account", &key)]);
             }
             if ui
+                .button(f.t("An Vertrieb", "To sales"))
+                .on_hover_text("renewal or expansion becomes a deal in dealcraft")
+                .clicked()
+            {
+                f.form(
+                    "gain_send_to_sales",
+                    &[("account", &key), ("kind", "renewal")],
+                );
+            }
+            if ui
                 .button("Triage")
                 .on_hover_text("advisory modifier 0.8-1.2 with a reason")
                 .clicked()
@@ -2380,8 +2394,18 @@ impl SuiteApp for GainApp {
                     "signal.positive",
                     "formcraft: happy customer, raises sentiment (sender not built yet)",
                 ),
+                (
+                    "deal.won",
+                    "dealcraft: won deal, customer account and recurring ARR",
+                ),
             ],
-            vec![],
+            vec![
+                ("renewal.due", "to dealcraft: renewal deal (To sales)"),
+                (
+                    "expansion.requested",
+                    "to dealcraft: expansion deal (To sales)",
+                ),
+            ],
         )
     }
     fn drain_tool(&self) -> Option<&'static str> {
