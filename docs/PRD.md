@@ -1,5 +1,17 @@
 # gaincraft PRD
 
+## Part 1: What GainCraft Is (For Founders & Friends)
+
+If you serve five to two hundred business customers, losing a great account almost never happens out of the blue — usually usage quietly dropped, a support ticket sat too long, or a contract renewal crept up while nobody was watching. Most small teams track this in a fragile spreadsheet nobody updates.
+
+**GainCraft** is a local-first customer-health desk for small business-to-business teams. It pulls together how actively each customer uses your product, what their contract and renewal date say, and whether support or feedback raised any red flags, then turns that into one clear health score you can explain in a single sentence — plus a concrete list of who to call this week.
+
+**What GainCraft deliberately does not do:** It does not require an enterprise customer-success cloud subscription, and it never emails customers automatically on your behalf.
+
+---
+
+## Part 2: Engineering & Acceptance Specification
+
 ## What it is
 
 A customer-health tool for small B2B businesses (5-200 customers): one place that combines how much each customer uses the product, what their contract says, and whether they are unhappy, turns that into a score you can explain in one sentence, and lists what to do about it. Local, one SQLite file, CLI + MCP + desktop window. Replaces Gainsight, ChurnZero, Totango and the health spreadsheet nobody updates.
