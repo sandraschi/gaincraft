@@ -1,3 +1,97 @@
+# GainCraft Help
+
+## Get Started
+
+GainCraft is a customer-health desk for small B2B businesses (5-200 customers). It combines how
+much each customer uses your product, what the contract says and whether they are unhappy into a
+score you can explain, and gives you a short list of calls to action. It never e-mails customers.
+
+### First steps
+
+1. **Start the window** (`gaincraft-app`, or `start.bat`) and press Load demo data to look
+   around.
+2. **Add your customers** with their mail domain, owner, seats and ARR.
+3. **Import usage**: one row per customer and day (CSV, or Pull from SQLite), Dry run first.
+4. **Open the Overview**: "Needs attention" lists who is at risk; Customer 360 shows why.
+5. **Work the CTA cockpit**: drag a card to Done and write what was done.
+
+## Functions
+
+- **Accounts** with domain, owner, seats, ARR, contract dates.
+- **Usage import** from CSV or read-only from a SQLite product database; aggregates only.
+- **Health score** from adoption, recency and sentiment, with a capped triage modifier.
+- **Calls to action** (CTAs), opened once per reason, plus your own follow-ups.
+- **Signals**: what you heard in calls, and events from DeskCraft and FormCraft.
+- **Renewals**: notice dates and term ends from ContractCraft.
+- **Churn audit**: who is at risk now, and a backtest on customers who left.
+- **Reports** (Markdown, CSV) and database backups.
+
+## Usage (GUI, CLI & MCP)
+
+### In the window
+
+Overview, Accounts with Customer 360, CTA cockpit, Renewals, Signals, Import usage and
+Settings. Ctrl+K shows every command with a form; F1 lists the shortcuts. The table "In the
+window" below maps each task to its place.
+
+### CLI
+
+```powershell
+gaincraft add "Kunde GmbH" --domain kunde.at --owner "Anna Mockova" --seats 12 --arr "14.400,00"
+gaincraft health-all
+gaincraft cta
+```
+
+Every command takes `--json` and `--db PATH`.
+
+### MCP
+
+`gaincraft mcp --allow-path <folder>` serves tools such as `gain_inbox_drain`,
+`gain_health_all`, `gain_account_show` and `gain_triage_set` (full list in `docs/TOOLS.md`).
+
+## Tips & Tricks
+
+- Give every account its mail domain; DeskCraft signals are matched on it.
+- A nightly full usage export is fine: importing a day again replaces it.
+- Use a triage modifier with a reason when you know something the numbers do not.
+- Run `gaincraft audit` after customers leave to see whether the score would have warned you.
+- Ctrl+Z undoes edits made in the window since it was opened.
+
+## Common Pitfalls & Safety
+
+- **No per-person data.** Usage files with a user, e-mail, name, login or IP column are refused;
+  keep user ids in your product database.
+- **`usage-pull` opens your product database read-only** and runs one `SELECT`, with a time limit
+  and a row cap.
+- **One unknown account stops an import**; nothing is written until every account is known.
+- **Signals, resolved CTAs, imports and applied events cannot be undone**; undo covers only edits
+  in the window.
+- **A triage modifier expires** and is capped at 0.8-1.2; it nudges, it does not override.
+- **With fewer than five churned customers** the audit backtest is an anecdote, and it says so.
+- **The MCP server only reads and writes files** in folders allowed with `--allow-path`.
+
+## Planned Extensions
+
+From `docs/PRD.md` (as of 2026-12-13):
+
+- Weight tuning from the backtest once there are enough churned customers (a report only, never
+  automatic).
+- The senders for `contract.amended`, `contract.terminated` (ContractCraft) and `signal.positive`
+  (FormCraft); GainCraft already understands these events.
+
+## Other Crafts
+
+- **ContractCraft** sends executed contracts (`contract.executed`), which fill in renewals.
+- **DeskCraft** sends unhappy-customer signals (`signal.negative`).
+- **FormCraft** sends detractors as negative signals.
+- **DealCraft** sends won deals (`deal.won`); GainCraft sends renewals and expansions back to
+  sales (`gain_send_to_sales`).
+- `gaincraft inbox-drain` (or Signals, Apply all) applies what arrived.
+
+## Reference
+
+The task guide that follows was the whole of this file before 2026-12-13 and is kept as it was.
+
 # gaincraft help
 
 Task-oriented. Every command takes `--json` for machine output and `--db PATH` for another database. `gaincraft <verb> --help` lists all options.
