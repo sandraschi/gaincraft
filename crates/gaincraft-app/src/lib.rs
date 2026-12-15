@@ -2478,6 +2478,9 @@ impl SuiteApp for GainApp {
             view.push(Item::view(label, v).key(m, k));
         }
         AppMenus {
+            // Empty: craft-biz-ui keeps the plain Dark/Light and Deutsch/English pairs.
+            theme: Vec::new(),
+            language: Vec::new(),
             file_new: vec![
                 Item::form(f.t("Neuer Kunde...", "New Account..."), "gain_account_add", &[])
                     .key(cmd, Key::N),
