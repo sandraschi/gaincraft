@@ -1286,7 +1286,7 @@ dependencies = [
 
 [[package]]
 name = "gaincraft-app"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "craft-biz",
@@ -1301,7 +1301,7 @@ dependencies = [
 
 [[package]]
 name = "gaincraft-core"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "craft-biz",
@@ -1313,7 +1313,7 @@ dependencies = [
 
 [[package]]
 name = "gaincraft-mcp"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "clap",
  "craft-biz",
@@ -1324,7 +1324,7 @@ dependencies = [
 
 [[package]]
 name = "gaincraft-store"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "rusqlite",

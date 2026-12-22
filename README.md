@@ -13,7 +13,7 @@
 
 Customer health for a small B2B business: usage aggregates per account and day, contract data from contractcraft, unhappy-customer signals from deskcraft, an explainable 0-100 health score, and calls to action (CTAs) that say what to do this week. One SQLite file, one binary that is both CLI and MCP server. Part of the back-office craft suite (replaces Gainsight / ChurnZero / Totango / a "customer health" spreadsheet).
 
-Status: **v0.3.1, Tier 4** (store + CLI + MCP + desktop window with the Craft menu bar and Help suite + NSIS installer & `.mcpb` bundle published on GitHub Releases, tested). Synthetic demo data only. **No per-person tracking**: gaincraft only stores counts per account and day and refuses import files with user, e-mail, name, login or IP columns.
+Status: **v0.4.0, Tier 4** (store + CLI + MCP + desktop window with the Craft menu bar and Help suite + NSIS installer & `.mcpb` bundle published on GitHub Releases, tested). Synthetic demo data only. **No per-person tracking**: gaincraft only stores counts per account and day and refuses import files with user, e-mail, name, login or IP columns.
 
 - How to use it day to day: [HELP.md](HELP.md)
 - What it is for and where it stops: [docs/PRD.md](docs/PRD.md)

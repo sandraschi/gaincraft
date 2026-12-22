@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-22
+
+- Window: eleven skins, and a tabbed Help Center with readable tables and links (craft-biz v0.3.7).
+- MIT and Apache-2.0 licence files; the source builds from a fresh clone, without a craft-biz checkout beside it.
+- Installer: asks you to close a running app before installing or uninstalling.
 
 - Bus inbox: `deal.won` from dealcraft creates or updates the customer account (domain, then key or name), adds the annual value of a recurring EUR deal to ARR and notes the deal (`dealcraft D-<id>`), so a re-delivered event changes nothing. Other currencies are noted, not converted.
 - `gain_send_to_sales` (CLI `to-sales`, Customer 360 > To sales): `renewal.due` (ARR, term end, contract number) or `expansion.requested` to dealcraft, which turns it into a deal.
