@@ -3062,6 +3062,7 @@ mod tests {
                 "Common Pitfalls & Safety...",
                 "Planned Extensions...",
                 "Project Files & Docs...",
+                "Connect AI Assistants...",
                 "Licenses & Notices...",
                 "About GainCraft"
             ]
