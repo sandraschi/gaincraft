@@ -1,10 +1,15 @@
-# GainCraft v0.4.0
+# GainCraft v0.4.1
 
 **Pre-release**, because the README has no Implemented / Partial / Planned feature matrix yet.
 
-Changes since v0.3.1.
+## New in 0.4.1
 
-## What is new
+- Fixed: The programs start on a Windows without the Visual C++ runtime. Before, they needed `VCRUNTIME140.dll` and did not start on a fresh Windows.
+- Fixed: No black console window beside the app.
+- Shared window library updated to craft-biz v0.3.13: clickable groups in the side bar, warning and error text that is readable on every skin, and AI keys kept in the system credential store instead of a plain text file.
+- Fixed: Copy and paste work with other programs, web links open in the browser, and languages such as Japanese and Chinese show up properly.
+
+## New in 0.4.0
 
 - A won deal in dealcraft (`deal.won`) creates or updates the customer account and adds recurring EUR value to ARR. A repeated event changes nothing.
 - Send renewals and expansions to sales: `gain_send_to_sales`, CLI `to-sales`, or Customer 360 > To sales.
@@ -14,11 +19,11 @@ Changes since v0.3.1.
 
 ## Downloads (Windows x64)
 
-- `gaincraft-0.4.0-setup.exe`: installer for your user account, no admin rights needed.
+- `gaincraft-0.4.1-setup.exe`: installer for your user account, no admin rights needed.
 - `gaincraft-app.exe`: the desktop window.
 - `gaincraft.exe`: command line and MCP server.
-- `gaincraft-v0.4.0.mcpb`: extension for Claude Desktop.
-- `gaincraft-0.4.0-windows-x64-portable.zip`: the same programs in one folder.
+- `gaincraft-v0.4.1.mcpb`: extension for Claude Desktop.
+- `gaincraft-0.4.1-windows-x64-portable.zip`: the same programs in one folder.
 - `SHA256SUMS.txt`: checksums.
 
 The files are not code-signed. If Windows SmartScreen warns, choose More info > Run anyway.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 - 2026-12-31
+
+- Fixed: The programs start on a Windows without the Visual C++ runtime. Before, they needed `VCRUNTIME140.dll` and did not start on a fresh Windows.
+- Fixed: No black console window beside the app.
+- Shared window library updated to craft-biz v0.3.13: clickable groups in the side bar, warning and error text that is readable on every skin, and AI keys kept in the system credential store instead of a plain text file.
+- Fixed: Copy and paste work with other programs, web links open in the browser, and languages such as Japanese and Chinese show up properly.
+
 ## 0.4.0 - 2026-12-22
 
 - Window: eleven skins, and a tabbed Help Center with readable tables and links (craft-biz v0.3.7).
